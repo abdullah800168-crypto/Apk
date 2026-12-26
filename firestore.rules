@@ -1,0 +1,151 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidLanguage(lang) {
+      return lang in ['HTML', 'CSS', 'JAVASCRIPT', 'JSON', 'KOTLIN', 'CSHARP', 'PYTHON', 'MARKDOWN', 'TEXT'];
+    }
+
+    function isValidTemplateType(template) {
+      return template in ['HTML_WEB', 'CSS_PORTFOLIO', 'JS_APP', 'KOTLIN_CONSOLE', 'CSHARP_DOTNET', 'PYTHON_SCRIPT', 'BLANK'];
+    }
+
+    function isValidProject(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
+             data.description is string && data.description.size() <= 240 &&
+             data.templateType is string && isValidTemplateType(data.templateType) &&
+             data.frameworkLabel is string && data.frameworkLabel.size() >= 1 && data.frameworkLabel.size() <= 40 &&
+             data.languageTag is string && data.languageTag.size() >= 1 && data.languageTag.size() <= 20 &&
+             data.fileCount is int && data.fileCount >= 0 && data.fileCount <= 100 &&
+             data.pinned is bool &&
+             data.status in ['ACTIVE', 'ARCHIVED'] &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp;
+    }
+
+    function isValidProjectFile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.projectId is string && isValidId(data.projectId) &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             data.path is string && data.path.size() >= 1 && data.path.size() <= 120 &&
+             data.language is string && isValidLanguage(data.language) &&
+             data.content is string && data.content.size() <= 150000 &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp;
+    }
+
+    function isValidSnippet(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.prefix is string && data.prefix.size() >= 1 && data.prefix.size() <= 30 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 60 &&
+             data.language is string && isValidLanguage(data.language) &&
+             data.body is string && data.body.size() >= 1 && data.body.size() <= 10000 &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp;
+    }
+
+    match /users/{userId}/projects/{projectId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(projectId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(projectId) &&
+                       incoming().userId == userId &&
+                       incoming().keys().hasAll(['userId', 'name', 'description', 'templateType', 'frameworkLabel', 'languageTag', 'fileCount', 'pinned', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'name', 'description', 'templateType', 'frameworkLabel', 'languageTag', 'fileCount', 'pinned', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidProject(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(projectId) &&
+                       isValidProject(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'fileCount', 'pinned', 'status', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(projectId);
+
+      match /files/{fileId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(projectId) && isValidId(fileId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(projectId) &&
+                         isValidId(fileId) &&
+                         incoming().userId == userId &&
+                         incoming().projectId == projectId &&
+                         incoming().keys().hasAll(['userId', 'projectId', 'name', 'path', 'language', 'content', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'projectId', 'name', 'path', 'language', 'content', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidProjectFile(incoming()) &&
+                         existsAfter(/databases/$(database)/documents/users/$(userId)/projects/$(projectId));
+
+        allow update: if isOwner(userId) &&
+                         isValidId(projectId) &&
+                         isValidId(fileId) &&
+                         isValidProjectFile(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().projectId == existing().projectId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'path', 'language', 'content', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(projectId) && isValidId(fileId);
+      }
+    }
+
+    match /users/{userId}/snippets/{snippetId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(snippetId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(snippetId) &&
+                       incoming().userId == userId &&
+                       incoming().keys().hasAll(['userId', 'prefix', 'title', 'language', 'body', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'prefix', 'title', 'language', 'body', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidSnippet(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(snippetId) &&
+                       isValidSnippet(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['prefix', 'title', 'language', 'body', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(snippetId);
+    }
+  }
+}

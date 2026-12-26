@@ -1,0 +1,156 @@
+{
+  "entities": {
+    "StudioProject": {
+      "title": "StudioProject",
+      "description": "A user-owned coding and design workspace project in Project Lab.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID matching request.auth.uid."
+        },
+        "name": {
+          "type": "string",
+          "description": "Project display name (1-60 chars)."
+        },
+        "description": {
+          "type": "string",
+          "description": "Short project summary (0-240 chars)."
+        },
+        "templateType": {
+          "type": "string",
+          "enum": ["HTML_WEB", "CSS_PORTFOLIO", "JS_APP", "KOTLIN_CONSOLE", "CSHARP_DOTNET", "PYTHON_SCRIPT", "BLANK"],
+          "description": "Project template preset."
+        },
+        "frameworkLabel": {
+          "type": "string",
+          "description": "Human-readable stack label such as HTML5 + CSS3 + JS."
+        },
+        "languageTag": {
+          "type": "string",
+          "description": "Short badge such as WEB, CSHARP, KOTLIN, PYTHON."
+        },
+        "fileCount": {
+          "type": "integer",
+          "description": "Current number of files in the project (0-100)."
+        },
+        "pinned": {
+          "type": "boolean",
+          "description": "Whether the project is pinned at the top of Project Lab."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ACTIVE", "ARCHIVED"],
+          "description": "Project lifecycle status."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp; clients must submit FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp; clients must submit FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "name", "description", "templateType", "frameworkLabel", "languageTag", "fileCount", "pinned", "status", "createdAt", "updatedAt"]
+    },
+    "ProjectFile": {
+      "title": "ProjectFile",
+      "description": "A source code or design file inside a StudioProject.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID matching request.auth.uid."
+        },
+        "projectId": {
+          "type": "string",
+          "description": "Parent project document ID."
+        },
+        "name": {
+          "type": "string",
+          "description": "File name including extension (1-80 chars)."
+        },
+        "path": {
+          "type": "string",
+          "description": "Virtual path in solution explorer (1-120 chars)."
+        },
+        "language": {
+          "type": "string",
+          "enum": ["HTML", "CSS", "JAVASCRIPT", "JSON", "KOTLIN", "CSHARP", "PYTHON", "MARKDOWN", "TEXT"],
+          "description": "Editor syntax language."
+        },
+        "content": {
+          "type": "string",
+          "description": "UTF-8 source code text (0-150000 chars)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp; clients must submit FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp; clients must submit FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "projectId", "name", "path", "language", "content", "createdAt", "updatedAt"]
+    },
+    "CodeSnippet": {
+      "title": "CodeSnippet",
+      "description": "A user-created reusable Emmet or code snippet command.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID matching request.auth.uid."
+        },
+        "prefix": {
+          "type": "string",
+          "description": "Trigger shortcut prefix such as hero or card (1-30 chars)."
+        },
+        "title": {
+          "type": "string",
+          "description": "Display label for snippet command (1-60 chars)."
+        },
+        "language": {
+          "type": "string",
+          "enum": ["HTML", "CSS", "JAVASCRIPT", "JSON", "KOTLIN", "CSHARP", "PYTHON", "MARKDOWN", "TEXT"],
+          "description": "Target editor language."
+        },
+        "body": {
+          "type": "string",
+          "description": "Snippet expansion template text (1-10000 chars)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp; clients must submit FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp; clients must submit FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "prefix", "title", "language", "body", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/StudioProject" },
+      "description": "Projects owned by the authenticated user."
+    },
+    "/users/{userId}/projects/{projectId}/files/{fileId}": {
+      "schema": { "$ref": "#/entities/ProjectFile" },
+      "description": "Source code files belonging to a user's project."
+    },
+    "/users/{userId}/snippets/{snippetId}": {
+      "schema": { "$ref": "#/entities/CodeSnippet" },
+      "description": "Custom reusable code snippets and Emmet expansions owned by the user."
+    }
+  }
+}

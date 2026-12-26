@@ -1,0 +1,6 @@
+{
+  "name": "AB TEAM TOOL",
+  "description": "Mobile coding and design studio inspired by VS Code and Visual Studio 2022 with Project Lab, Coding Lab, Emmet snippets, live preview, and cloud-synced workspaces.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
